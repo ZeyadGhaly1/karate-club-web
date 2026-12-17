@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-header">
+  <h2 class="mb-1">Belt Examinations</h2>
+  <p class="text-muted mb-0">Record belt exam results. Passing a higher rank automatically updates the member's belt.</p>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="card p-4">
+      <h6 class="fw-bold mb-3">Record Exam Result</h6>
+      <form method="post">
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Member</label>
+          <select class="form-select" name="member_id" required>
+            {% for m in members_list %}
+            <option value="{{ m.MemberID }}">#{{ m.MemberID }} — {{ m.Name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Target Belt Rank</label>
+          <select class="form-select" name="rank_id" required>
+            {% for r in ranks %}
+            <option value="{{ r.RankID }}">{{ r.RankName }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Examiner (Instructor)</label>
+          <select class="form-select" name="instructor_id" required>
+            {% for i in instructors_list %}
+            <option value="{{ i.InstructorID }}">#{{ i.InstructorID }} — {{ i.Name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="mb-4">
+          <label class="form-label small fw-semibold">Result</label>
+          <select class="form-select" name="result">
+            <option value="1">Passed</option>
+            <option value="0">Failed</option>
+          </select>
+        </div>
+        <button class="btn btn-dark w-100 py-2 fw-semibold rounded-3">
+          <i class="bi bi-award-fill me-1"></i> Save Result
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="card overflow-hidden">
+      <div class="card-header bg-white border-0 pt-3 px-4">
+        <h6 class="fw-bold mb-0">Recent Belt Tests</h6>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover mb-0">
+          <thead>
+            <tr><th>Test</th><th>Member</th><th>Rank</th><th>Result</th><th>Date</th><th>Examiner</th></tr>
+          </thead>
+          <tbody>
+            {% for t in recent_tests %}
+            {% set belt_color = t.RankName.split(' ')[0] %}
+            <tr>
+              <td class="text-muted fw-semibold">#{{ t.TestID }}</td>
+              <td class="fw-medium">#{{ t.MemberID }} — {{ t.MemberName }}</td>
+              <td><span class="belt-pill belt-{{ belt_color }}">{{ t.RankName }}</span></td>
+              <td>
+                {% if t.Result %}
+                  <span class="badge rounded-pill bg-success-subtle text-success">Passed</span>
+                {% else %}
+                  <span class="badge rounded-pill bg-danger-subtle text-danger">Failed</span>
+                {% endif %}
+              </td>
+              <td class="small text-muted">{{ t.Date.strftime('%Y-%m-%d') }}</td>
+              <td class="small">{{ t.InstructorName }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

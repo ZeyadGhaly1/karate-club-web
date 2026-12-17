@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-header d-flex flex-wrap justify-content-between align-items-center gap-3">
+  <div>
+    <h2 class="mb-1">Club Members</h2>
+    <p class="text-muted mb-0">Manage enrollments, belt ranks, payment totals, and exam history.</p>
+  </div>
+  <button class="btn btn-dark rounded-3" data-bs-toggle="modal" data-bs-target="#addMemberModal">
+    <i class="bi bi-person-plus-fill me-1"></i> Enroll Member
+  </button>
+</div>
+
+<!-- Search -->
+<div class="card p-3 mb-4">
+  <form class="row g-2 align-items-center" method="get">
+    <div class="col-md-10">
+      <div class="input-group">
+        <span class="input-group-text bg-white border-end-0 text-muted"><i class="bi bi-search"></i></span>
+        <input class="form-control border-start-0" name="q" value="{{ q }}" placeholder="Search by member name or Member ID...">
+      </div>
+    </div>
+    <div class="col-md-2 d-flex gap-2">
+      <button class="btn btn-primary w-100">Search</button>
+      {% if q %}<a href="{{ url_for('members') }}" class="btn btn-light">Reset</a>{% endif %}
+    </div>
+  </form>
+</div>
+
+{% if selected_id %}
+<div class="card border-0 shadow-sm mb-4 overflow-hidden" style="border-left: 4px solid #0284c7 !important;">
+  <div class="card-header bg-white py-3 px-4 d-flex justify-content-between align-items-center">
+    <div>
+      <h6 class="fw-bold mb-0"><i class="bi bi-award text-info me-1"></i> Belt Exam History — Member #{{ selected_id }}</h6>
+      <small class="text-muted">All recorded belt rank examinations</small>
+    </div>
+    <a href="{{ url_for('members', q=q) }}" class="btn btn-sm btn-light"><i class="bi bi-x-lg"></i> Close</a>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-sm mb-0">
+      <thead><tr><th>Test ID</th><th>Tested Rank</th><th>Date</th><th>Result</th><th>Examiner</th></tr></thead>
+      <tbody>
+        {% for t in member_tests %}
+        <tr>
+          <td class="text-muted">#{{ t.TestID }}</td>
+          <td class="fw-medium">{{ t.TestedRank }}</td>
+          <td class="text-muted small">{{ t.TestDate }}</td>
+          <td>
+            <span class="badge rounded-pill bg-{{ 'success-subtle text-success' if t.TestResult == 'Passed' else 'danger-subtle text-danger' }}">
+              {{ t.TestResult }}
+            </span>
+          </td>
+          <td>{{ t.TestedByInstructor }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="text-center text-muted py-3">No belt tests recorded for this member yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+<!-- Members Table -->
+<div class="card overflow-hidden">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Member</th>
+          <th>Contact</th>
+          <th>Current Belt</th>
+          <th>Status</th>
+          <th class="text-end">Total Paid</th>
+          <th class="text-end">History</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for m in members %}
+        {% set belt_color = m.RankName.split(' ')[0] %}
+        <tr>
+          <td class="text-muted fw-semibold">#{{ m.MemberID }}</td>
+          <td>
+            <div class="fw-semibold">{{ m.Name }}</div>
+            <div class="text-muted" style="font-size:0.75rem;">Emergency: {{ m.EmergencyContactInfo }}</div>
+          </td>
+          <td class="font-monospace small">{{ m.ContactInfo }}</td>
+          <td><span class="belt-pill belt-{{ belt_color }}">{{ m.RankName }}</span></td>
+          <td>
+            {% if m.IsActive %}
+              <span class="badge rounded-pill bg-success-subtle text-success">Active</span>
+            {% else %}
+              <span class="badge rounded-pill bg-danger-subtle text-danger">Inactive</span>
+            {% endif %}
+          </td>
+          <td class="text-end fw-bold">${{ "{:,.2f}".format(m.TotalPaid) }}</td>
+          <td class="text-end">
+            <a class="btn btn-sm btn-outline-dark rounded-3" href="{{ url_for('members', q=q, details=m.MemberID) }}">
+              <i class="bi bi-clock-history me-1"></i> Exams
+            </a>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="text-center text-muted py-4">No members found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Enroll Member Modal -->
+<div class="modal fade" id="addMemberModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <form method="post" action="{{ url_for('add_member') }}" class="modal-content border-0 shadow">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold">Enroll New Member</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Full Name</label>
+          <input class="form-control" name="name" required>
+        </div>
+        <div class="row g-2 mb-3">
+          <div class="col-6">
+            <label class="form-label small fw-semibold">Phone</label>
+            <input class="form-control" name="contact" required>
+          </div>
+          <div class="col-6">
+            <label class="form-label small fw-semibold">Starting Belt</label>
+            <select class="form-select" name="rank_id">
+              {% for r in ranks %}<option value="{{ r.RankID }}">{{ r.RankName }}</option>{% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Address</label>
+          <input class="form-control" name="address">
+        </div>
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Emergency Contact</label>
+          <input class="form-control" name="emergency" placeholder="Name (Relation) - Phone" required>
+        </div>
+        <input type="hidden" name="is_active" value="1">
+      </div>
+      <div class="modal-footer border-0">
+        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+        <button class="btn btn-dark">Enroll Member</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-header d-flex flex-wrap justify-content-between align-items-center gap-3">
+  <div>
+    <h2 class="mb-1">Persons Directory</h2>
+    <p class="text-muted mb-0">Manage contact profiles for club members and instructors.</p>
+  </div>
+  <button class="btn btn-dark rounded-3" data-bs-toggle="modal" data-bs-target="#addPersonModal">
+    <i class="bi bi-person-plus-fill me-1"></i> Add Person
+  </button>
+</div>
+
+<!-- Search Bar -->
+<div class="card p-3 mb-4">
+  <form class="row g-2 align-items-center" method="get">
+    <div class="col-md-10">
+      <div class="input-group">
+        <span class="input-group-text bg-white border-end-0 text-muted"><i class="bi bi-search"></i></span>
+        <input class="form-control border-start-0" name="q" value="{{ q }}" placeholder="Search by full name or phone number...">
+      </div>
+    </div>
+    <div class="col-md-2 d-flex gap-2">
+      <button class="btn btn-primary w-100">Search</button>
+      {% if q %}<a href="{{ url_for('persons') }}" class="btn btn-light">Reset</a>{% endif %}
+    </div>
+  </form>
+</div>
+
+<!-- Persons Table -->
+<div class="card overflow-hidden">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Full Name</th>
+          <th>Address</th>
+          <th>Contact</th>
+          <th>Role</th>
+          <th class="text-end" style="width: 240px;">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in persons %}
+        <tr>
+          <td class="text-muted fw-semibold">#{{ p.PersonID }}</td>
+          <td class="fw-semibold">{{ p.Name }}</td>
+          <td class="text-muted small">{{ p.Address or '—' }}</td>
+          <td><span class="font-monospace small">{{ p.ContactInfo }}</span></td>
+          <td>
+            {% if p.IsMember %}<span class="badge rounded-pill bg-primary-subtle text-primary">Member</span>{% endif %}
+            {% if p.IsInstructor %}<span class="badge rounded-pill bg-success-subtle text-success">Instructor</span>{% endif %}
+            {% if not p.IsMember and not p.IsInstructor %}<span class="badge rounded-pill bg-secondary-subtle text-secondary">Guest</span>{% endif %}
+          </td>
+          <td class="text-end">
+            <button class="btn btn-sm btn-light border" data-bs-toggle="modal" data-bs-target="#editModal{{ p.PersonID }}" title="Edit Profile">
+              <i class="bi bi-pencil-square text-primary"></i>
+            </button>
+            <form method="post" action="{{ url_for('delete_person', person_id=p.PersonID) }}" class="d-inline">
+              <input type="hidden" name="mode" value="safe">
+              <button class="btn btn-sm btn-outline-danger" title="Delete unlinked profile">Delete</button>
+            </form>
+            <form method="post" action="{{ url_for('delete_person', person_id=p.PersonID) }}" class="d-inline"
+                  onsubmit="return confirm('Remove {{ p.Name }} and all associated membership, payment, and test records?');">
+              <input type="hidden" name="mode" value="cascade">
+              <button class="btn btn-sm btn-danger" title="Delete profile and all linked records">Remove All</button>
+            </form>
+          </td>
+        </tr>
+
+        <!-- Edit Modal -->
+        <div class="modal fade" id="editModal{{ p.PersonID }}" tabindex="-1">
+          <div class="modal-dialog modal-dialog-centered">
+            <form method="post" action="{{ url_for('edit_person', person_id=p.PersonID) }}" class="modal-content border-0 shadow">
+              <div class="modal-header">
+                <h5 class="modal-title fw-bold">Edit Profile #{{ p.PersonID }}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+              </div>
+              <div class="modal-body">
+                <div class="mb-3">
+                  <label class="form-label small fw-semibold">Full Name</label>
+                  <input class="form-control" name="name" value="{{ p.Name }}" required>
+                </div>
+                <div class="mb-3">
+                  <label class="form-label small fw-semibold">Address</label>
+                  <input class="form-control" name="address" value="{{ p.Address or '' }}">
+                </div>
+                <div class="mb-2">
+                  <label class="form-label small fw-semibold">Contact Phone</label>
+                  <input class="form-control" name="contact" value="{{ p.ContactInfo }}" required>
+                </div>
+              </div>
+              <div class="modal-footer border-0">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                <button class="btn btn-primary">Save Changes</button>
+              </div>
+            </form>
+          </div>
+        </div>
+        {% else %}
+        <tr><td colspan="6" class="text-center text-muted py-4">No matching profiles found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Add Person Modal -->
+<div class="modal fade" id="addPersonModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <form method="post" action="{{ url_for('add_person') }}" class="modal-content border-0 shadow">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold">Add New Person</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Full Name</label>
+          <input class="form-control" name="name" placeholder="e.g. Daniel Scott Carter" required>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Address</label>
+          <input class="form-control" name="address" placeholder="e.g. 420 Oak St, Austin, TX">
+        </div>
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Contact Phone</label>
+          <input class="form-control" name="contact" placeholder="+1-555-234-5678" required>
+        </div>
+      </div>
+      <div class="modal-footer border-0">
+        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+        <button class="btn btn-dark">Create Profile</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

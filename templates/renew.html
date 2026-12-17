@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-header">
+  <h2 class="mb-1">Subscriptions &amp; Renewals</h2>
+  <p class="text-muted mb-0">Renew member subscriptions and record membership payments.</p>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="card p-4">
+      <h6 class="fw-bold mb-3">Renew Membership</h6>
+      <form method="post">
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Select Member</label>
+          <select class="form-select" name="member_id" required>
+            {% for m in members_list %}
+            <option value="{{ m.MemberID }}">#{{ m.MemberID }} — {{ m.Name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="row g-2 mb-4">
+          <div class="col-7">
+            <label class="form-label small fw-semibold">Amount ($)</label>
+            <input type="number" step="0.01" class="form-control" name="amount" value="300.00" required>
+          </div>
+          <div class="col-5">
+            <label class="form-label small fw-semibold">Months</label>
+            <input type="number" class="form-control" name="months" value="1" min="1" max="12" required>
+          </div>
+        </div>
+        <button class="btn btn-success w-100 py-2 fw-semibold rounded-3">
+          <i class="bi bi-check2-circle me-1"></i> Confirm Renewal
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="card overflow-hidden">
+      <div class="card-header bg-white border-0 pt-3 px-4">
+        <h6 class="fw-bold mb-0">Recent Subscription Periods</h6>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover mb-0">
+          <thead>
+            <tr><th>Period</th><th>Member</th><th>Start</th><th>End</th><th class="text-end">Fees</th><th class="text-end">Receipt</th></tr>
+          </thead>
+          <tbody>
+            {% for p in periods %}
+            <tr>
+              <td class="text-muted fw-semibold">#{{ p.PeriodID }}</td>
+              <td class="fw-medium">#{{ p.MemberID }} — {{ p.MemberName }}</td>
+              <td class="small">{{ p.StartDate.strftime('%Y-%m-%d') }}</td>
+              <td class="small">{{ p.EndDate.strftime('%Y-%m-%d') }}</td>
+              <td class="text-end fw-semibold">${{ "{:,.2f}".format(p.Fees) }}</td>
+              <td class="text-end">
+                {% if p.PaymentID %}
+                  <span class="badge rounded-pill bg-success-subtle text-success">Paid #{{ p.PaymentID }}</span>
+                {% else %}
+                  <span class="badge rounded-pill bg-warning-subtle text-warning">Unpaid</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

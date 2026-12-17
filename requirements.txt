@@ -1,0 +1,4 @@
+flask
+pyodbc
+psycopg2-binary
+gunicorn
